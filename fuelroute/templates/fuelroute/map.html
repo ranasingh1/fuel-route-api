@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel route{% if result %}: {{ result.start.label }} to {{ result.finish.label }}{% endif %}</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body { margin: 0; font-family: -apple-system, system-ui, sans-serif; }
+    #map { position: absolute; inset: 0 0 0 340px; }
+    aside { position: absolute; top: 0; bottom: 0; left: 0; width: 340px; overflow-y: auto;
+            padding: 16px; box-sizing: border-box; border-right: 1px solid #ddd; background: #fafafa; }
+    h1 { font-size: 17px; margin: 0 0 4px; }
+    .muted { color: #666; font-size: 13px; }
+    .total { font-size: 26px; font-weight: 600; margin: 14px 0 2px; }
+    ol { padding-left: 20px; font-size: 14px; }
+    li { margin-bottom: 10px; }
+    .error { padding: 24px; color: #a00; }
+    @media (max-width: 700px) {
+      aside { position: static; width: auto; height: auto; border: 0; }
+      #map { position: relative; inset: auto; height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+{% if error %}
+  <p class="error">{{ error }}</p>
+{% else %}
+  <aside>
+    <h1>{{ result.start.label }} &rarr; {{ result.finish.label }}</h1>
+    <div class="muted">{{ result.route.distance_miles }} mi &middot; {{ result.route.duration_hours }} h driving</div>
+    <div class="total">${{ result.summary.total_fuel_cost_usd }}</div>
+    <div class="muted">fuel cost &middot; {{ result.summary.gallons_purchased }} gal bought &middot;
+      {{ result.summary.number_of_stops }} stop{{ result.summary.number_of_stops|pluralize }}</div>
+    <ol>
+      {% for s in result.fuel_stops %}
+        <li><strong>{{ s.name }}</strong><br>
+          <span class="muted">{{ s.city }}, {{ s.state }} &middot; mile {{ s.mile_marker }}</span><br>
+          {{ s.gallons_purchased }} gal @ ${{ s.price_per_gallon }} = <strong>${{ s.cost_usd }}</strong></li>
+      {% empty %}
+        <li>No fuel stop needed, the trip fits in one tank.</li>
+      {% endfor %}
+    </ol>
+  </aside>
+  <div id="map"></div>
+  {{ result|json_script:"route-data" }}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const data = JSON.parse(document.getElementById("route-data").textContent);
+    const map = L.map("map");
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18, attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const line = L.geoJSON(data.route.geometry, { style: { color: "#2563eb", weight: 5 } }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [30, 30] });
+
+    L.marker([data.start.lat, data.start.lng]).addTo(map).bindPopup("Start: " + data.start.label);
+    L.marker([data.finish.lat, data.finish.lng]).addTo(map).bindPopup("Finish: " + data.finish.label);
+
+    data.fuel_stops.forEach(s => {
+      L.circleMarker([s.lat, s.lng], { radius: 9, color: "#b45309", fillColor: "#f59e0b", fillOpacity: 0.9 })
+        .addTo(map)
+        .bindPopup(`<b>Stop ${s.stop}: ${s.name}</b><br>${s.city}, ${s.state}<br>` +
+                   `${s.gallons_purchased} gal @ $${s.price_per_gallon} = $${s.cost_usd}`);
+    });
+  </script>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,232 @@
+{
+  "info": {
+    "name": "Spotter Fuel Route API",
+    "description": "Route planning with cost-optimised fuel stops (500 mi range, 10 mpg). Start the server with `python manage.py runserver`, then run the requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Routes",
+      "item": [
+        {
+          "name": "Chicago to Dallas",
+          "request": {
+            "method": "GET",
+            "description": "Main example. Returns the route geometry, fuel stops, total fuel cost and a map_url. Send it twice: the second response comes from cache (meta.route_from_cache = true).",
+            "url": {
+              "raw": "{{base_url}}/api/route/?start=Chicago, IL&finish=Dallas, TX",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "route",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "Chicago, IL"
+                },
+                {
+                  "key": "finish",
+                  "value": "Dallas, TX"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "New York to Los Angeles (POST body)",
+          "request": {
+            "method": "POST",
+            "description": "Same endpoint with a JSON body. A coast-to-coast trip needing several stops.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Los Angeles, CA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/route/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "route",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seattle to Miami (coordinates)",
+          "request": {
+            "method": "GET",
+            "description": "Start and finish given as lat,lng instead of city names.",
+            "url": {
+              "raw": "{{base_url}}/api/route/?start=47.6062,-122.3321&finish=25.7617,-80.1918",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "route",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "47.6062,-122.3321"
+                },
+                {
+                  "key": "finish",
+                  "value": "25.7617,-80.1918"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Chicago to Dallas, cheapest possible (min_saving=0)",
+          "request": {
+            "method": "GET",
+            "description": "min_saving=0 buys at every cheaper station: slightly lower cost, more stops. The default 0.10 skips stops that save under 10 cents a gallon.",
+            "url": {
+              "raw": "{{base_url}}/api/route/?start=Chicago, IL&finish=Dallas, TX&min_saving=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "route",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "Chicago, IL"
+                },
+                {
+                  "key": "finish",
+                  "value": "Dallas, TX"
+                },
+                {
+                  "key": "min_saving",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Start outside the USA (422)",
+          "request": {
+            "method": "GET",
+            "description": "Toronto coordinates. Returns 422 location_outside_usa.",
+            "url": {
+              "raw": "{{base_url}}/api/route/?start=43.6532,-79.3832&finish=Dallas, TX",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "route",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "43.6532,-79.3832"
+                },
+                {
+                  "key": "finish",
+                  "value": "Dallas, TX"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Missing finish (400)",
+          "request": {
+            "method": "GET",
+            "description": "Returns 400 invalid_input with the field errors.",
+            "url": {
+              "raw": "{{base_url}}/api/route/?start=Chicago, IL",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "route",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "Chicago, IL"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Map",
+      "item": [
+        {
+          "name": "Route map page (open in browser)",
+          "request": {
+            "method": "GET",
+            "description": "HTML map of the route and fuel stops. Easier to view in a browser: copy map_url from any route response.",
+            "url": {
+              "raw": "{{base_url}}/api/route/map/?start=Chicago, IL&finish=Dallas, TX",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "route",
+                "map",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "Chicago, IL"
+                },
+                {
+                  "key": "finish",
+                  "value": "Dallas, TX"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
